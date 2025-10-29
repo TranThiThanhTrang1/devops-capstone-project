@@ -124,3 +124,66 @@ class TestAccountService(TestCase):
         self.assertEqual(response.status_code, status.HTTP_415_UNSUPPORTED_MEDIA_TYPE)
 
     # ADD YOUR TEST CASES HERE ...
+
+    ######################################################################
+    #  A C C O U N T   T E S T   C A S E S
+    ######################################################################
+
+    # Existing test cases...
+
+    def test_read_account(self):
+        """It should Read an existing Account"""
+        account = AccountFactory()
+        response = self.client.post(BASE_URL, json=account.serialize())
+        account_id = response.get_json()["id"]
+
+        response = self.client.get(f"{BASE_URL}/{account_id}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        returned_account = response.get_json()
+        self.assertEqual(returned_account["name"], account.name)
+        self.assertEqual(returned_account["email"], account.email)
+        self.assertEqual(returned_account["address"], account.address)
+        self.assertEqual(returned_account["phone_number"], account.phone_number)
+
+    def test_read_account_not_found(self):
+        """It should return 404 when the Account does not exist"""
+        response = self.client.get(f"{BASE_URL}/999")  # Assuming 999 does not exist
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_update_account(self):
+        """It should Update an existing Account"""
+        account = AccountFactory()
+        response = self.client.post(BASE_URL, json=account.serialize())
+        account_id = response.get_json()["id"]
+
+        updated_data = {"name": "Updated Name", "email": account.email, "address": account.address, "phone_number": account.phone_number}
+        response = self.client.put(f"{BASE_URL}/{account_id}", json=updated_data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Verify the updated account
+        updated_account = response.get_json()
+        self.assertEqual(updated_account["name"], "Updated Name")
+
+    def test_update_account_not_found(self):
+        """It should return 404 when trying to update a non-existing Account"""
+        response = self.client.put(f"{BASE_URL}/999", json={"name": "Updated Name"})
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_delete_account(self):
+        """It should Delete an existing Account"""
+        account = AccountFactory()
+        response = self.client.post(BASE_URL, json=account.serialize())
+        account_id = response.get_json()["id"]
+
+        response = self.client.delete(f"{BASE_URL}/{account_id}")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        # Verify the account is deleted
+        response = self.client.get(f"{BASE_URL}/{account_id}")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_delete_account_not_found(self):
+        """It should do nothing and return 204 when deleting a non-existing Account"""
+        response = self.client.delete(f"{BASE_URL}/999")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
